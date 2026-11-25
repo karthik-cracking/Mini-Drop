@@ -1,0 +1,12 @@
+node_modules
+out
+dist
+*.log
+drag_debug.txt
+clipboard_debug.log
+electron.vite.config.*.mjs
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+dev-app-update.yml
+scratch/

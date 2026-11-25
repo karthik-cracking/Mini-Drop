@@ -1,0 +1,20 @@
+Mini-Drop
+Copyright 2026 Mini-Drop Contributors
+
+This product is a derivative work based on Edge-Drop:
+  https://github.com/Deepender25/Edge-Drop
+  Licensed under the Apache License, Version 2.0.
+
+Summary of Modifications & Additions in Mini-Drop:
+- Rebranded application identity, icons, tray icons, copy-flare logo, and
+  liquid-glass onboarding wordmark ("minidrop").
+- Added instant Fullscreen (Alt+Shift+F) and Region Screenshot Capture
+  (Alt+Shift+S) with pre-warmed standby overlay, in-memory streaming,
+  auto-save toggle, and custom PC save folder (<Pictures>/Mini Captures).
+- Added Region Capture Quick-Action Toolbar with Arrow, Box, Blur/Redact,
+  Undo, instant OCR, Copy, Save, and Pin-to-Screen floating reference windows.
+- Added 100% offline Windows OCR ("Copy Text (OCR)") via Windows.Media.Ocr.
+- Integrated Wireless Device Battery Monitor (BatteryHub) with 30-minute
+  sleep grace period, color-coded icons, and one-time Low-Battery Toast Alert.
+- Added Local AES-256-GCM Encrypted Backup & Restore (.minidrop files).
+- Added NSIS Finish-page foreground focus handling (resources/installer.nsh).

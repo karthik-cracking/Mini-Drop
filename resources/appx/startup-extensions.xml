@@ -1,0 +1,3 @@
+        <desktop:Extension Category="windows.startupTask" Executable="app\Mini-Drop.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="MiniDropStartup" Enabled="true" DisplayName="Mini-Drop" />
+        </desktop:Extension>
