@@ -11,7 +11,7 @@ import { edge } from '../lib/edge'
 import { releaseAllKeyboard } from '../lib/keyboardFocus'
 import { t } from '../i18n'
 import { loadRecents } from '../lib/emoji/prefs'
-import type { ClipboardItemDto, Settings, DragRequest } from '../../shared/types'
+import type { ClipboardItemDto, Settings, DragRequest, PhoneTransferSessionInfo, PhoneTransferActivity } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 import { isKept, normalizeNote, type ItemMetaPatch } from '../../shared/itemMeta'
 import { itemMetaKey } from '../lib/itemSignature'
@@ -245,6 +245,12 @@ interface AppState {
   setTutorialStep: (step: number) => void
   edgeTransition: EdgeTransitionState | null
   startEdgeTransition: (to: 'left' | 'right' | 'top') => Promise<void>
+  phoneTransfer: PhoneTransferSessionInfo | null
+  phoneTransferLoading: boolean
+  phoneTransferEvents: PhoneTransferActivity[]
+  openPhoneTransfer: (mode: 'send' | 'receive', itemId?: string) => Promise<void>
+  closePhoneTransfer: () => Promise<void>
+  pushPhoneTransferEvent: (ev: PhoneTransferActivity) => void
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -830,6 +836,48 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   edgeTransition: null,
+  phoneTransfer: null,
+  phoneTransferLoading: false,
+  phoneTransferEvents: [],
+  async openPhoneTransfer(mode, itemId) {
+    set({
+      phoneTransferLoading: true,
+      phoneTransferEvents: [],
+      previewItemId: null,
+      cardMenu: null,
+      cardMenuRect: null
+    })
+    void edge.setPreviewMode(true)
+    try {
+      const res = await edge.startPhoneTransfer({ mode, itemId })
+      if ('error' in res) {
+        set({ phoneTransfer: null, phoneTransferLoading: false })
+        void edge.setPreviewMode(false)
+        get().pushToast({ id: `qr-err-${Date.now()}`, message: res.error, tone: 'error' })
+        return
+      }
+      set({ phoneTransfer: res, phoneTransferLoading: false })
+    } catch (err) {
+      set({ phoneTransfer: null, phoneTransferLoading: false })
+      void edge.setPreviewMode(false)
+      get().pushToast({
+        id: `qr-err-${Date.now()}`,
+        message: err instanceof Error ? err.message : 'Failed to start QR transfer',
+        tone: 'error'
+      })
+    }
+  },
+  async closePhoneTransfer() {
+    if (!get().phoneTransfer && !get().phoneTransferLoading) return
+    set({ phoneTransfer: null, phoneTransferLoading: false, phoneTransferEvents: [] })
+    try { await edge.stopPhoneTransfer() } catch { /* ignore */ }
+    if (!get().previewItemId) {
+      void edge.setPreviewMode(false)
+    }
+  },
+  pushPhoneTransferEvent(ev) {
+    set((s) => ({ phoneTransferEvents: [...s.phoneTransferEvents.slice(-5), ev] }))
+  },
   async startEdgeTransition(to) {
     if (get().edgeTransition?.active) return
     const current = (get().settings.stickPosition || 'left') as 'left' | 'right' | 'top'

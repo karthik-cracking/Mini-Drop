@@ -207,10 +207,14 @@ export default function App() {
     const offItems = edge.onItems((items, meta) => setItems(items, meta))
     const offSettings = edge.onSettings((next) => setSettings(next))
     const offToast = edge.onToast((t) => pushToast(t))
+    const offPhoneTransfer = edge.onPhoneTransferEvent?.((ev) => useStore.getState().pushPhoneTransferEvent(ev))
     const offToggle = edge.onToggle((forceOpen) => {
       const next = forceOpen !== undefined ? forceOpen : !useStore.getState().open
       if (!next) {
         const state = useStore.getState()
+        if (state.phoneTransfer || state.phoneTransferLoading) {
+          void state.closePhoneTransfer()
+        }
         // If the indicator style flyout is open, let its exit spring play first
         // before collapsing the main panel — same sequencing as useEdgeHover's
         // closePanel(). Without this, both animate simultaneously and it looks broken.
@@ -283,6 +287,7 @@ export default function App() {
       offItems()
       offSettings()
       offToast()
+      offPhoneTransfer?.()
       offToggle()
       offOpenSettings()
       offTutorialStep()

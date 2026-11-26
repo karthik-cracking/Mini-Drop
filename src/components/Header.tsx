@@ -1,6 +1,6 @@
 import { useStore } from '../store/appStore'
 import { SegmentedControl } from './SegmentedControl'
-import { GearIcon, CloseIcon, InfoIcon, ClockIcon, TypeIcon, LinkIcon, ImageIcon, CameraIcon, FilesIcon, PaletteIcon, EmojiSmileIcon } from './icons'
+import { GearIcon, CloseIcon, InfoIcon, ClockIcon, TypeIcon, LinkIcon, ImageIcon, CameraIcon, FilesIcon, PaletteIcon, EmojiSmileIcon, QrCodeIcon } from './icons'
 import { playButtonClickSound } from '../lib/soundEffects'
 import { loadEmojiCatalog } from '../lib/emoji/load'
 import { ShelfSearch } from './ShelfSearch'
@@ -34,6 +34,9 @@ export function Header({ isHorizontal = false, itemCount, clearProps }: HeaderPr
   const currentVersion = useStore((s) => s.currentVersion)
   const settingsTab = useStore((s) => s.settingsTab)
   const setSettingsTab = useStore((s) => s.setSettingsTab)
+  const phoneTransfer = useStore((s) => s.phoneTransfer)
+  const openPhoneTransfer = useStore((s) => s.openPhoneTransfer)
+  const closePhoneTransfer = useStore((s) => s.closePhoneTransfer)
 
   const isChangelogUnread = settingsOpen && (
     !settings.lastSeenChangelogVersion ||
@@ -281,6 +284,37 @@ export function Header({ isHorizontal = false, itemCount, clearProps }: HeaderPr
                 }}
               />
             )}
+          </button>
+        )}
+
+        {!settingsOpen && (
+          <button
+            type="button"
+            className={`icon-btn${phoneTransfer ? ' active' : ''}`}
+            title="Phone ↔ PC Wi-Fi Transfer (QR)"
+            aria-label="Phone to PC Wi-Fi Transfer (QR)"
+            onClick={() => {
+              playButtonClickSound()
+              if (phoneTransfer) void closePhoneTransfer()
+              else void openPhoneTransfer('receive')
+            }}
+            style={{
+              color: phoneTransfer ? '#7dd3fc' : 'rgba(255, 255, 255, 0.75)',
+              background: phoneTransfer ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
+              border: 'none',
+              boxShadow: 'none',
+              flexShrink: 0,
+              cursor: 'pointer',
+              width: 32,
+              height: 32,
+              display: 'grid',
+              placeItems: 'center',
+              position: 'relative',
+              borderRadius: 8,
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <QrCodeIcon width={16} height={16} />
           </button>
         )}
 

@@ -30,6 +30,7 @@ import { createHash } from 'node:crypto'
 import { resolveStoredImage, resolveEmojiAsset, resolveIconAsset, emojiAssetDir } from './imageProtocol'
 import { getThumbnailPayloadScheduled, thumbnailCacheControl } from './thumbnailCache'
 import { initBatteryMonitor, destroyBatteryMonitor } from './battery'
+import { stopPhoneTransferSession } from './phoneTransfer'
 import {
   captureFullScreen,
   startRegionCapture,
@@ -86,6 +87,7 @@ protocol.registerSchemesAsPrivileged([
 // ---- app lifecycle ---------------------------------------------------------
 app.on('before-quit', () => {
   runtime.quitting = true
+  stopPhoneTransferSession()
   destroyBatteryMonitor()
   destroySnippingWindow()
   stopCursorPoll()

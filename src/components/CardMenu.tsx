@@ -47,6 +47,7 @@ import {
   PinFillIcon,
   NoteIcon,
   PinIcon,
+  QrCodeIcon,
   TrashIcon,
   TypeIcon
 } from './icons'
@@ -505,6 +506,14 @@ function MenuList({ item }: { item: ClipboardItemDto }) {
           void store().copy(item.id).then((ok) => {
             if (ok) store().pushToast({ id: `copied-${Date.now()}`, message: t('toast.copiedToClipboard'), tone: 'info' })
           })
+        }}
+      />
+      <MenuRow
+        icon={<QrCodeIcon />}
+        label="Send to Phone (QR)"
+        onSelect={() => {
+          close()
+          void store().openPhoneTransfer('send', item.id)
         }}
       />
       <Separator />

@@ -22,6 +22,7 @@ import { WirelessBatteryWidget } from './WirelessBatteryWidget'
 import { PreviewFlyout } from './PreviewFlyout'
 import { IndicatorStyleFlyout } from './IndicatorStyleFlyout'
 import { LanguageFlyout } from './LanguageFlyout'
+import { PhoneTransferFlyout } from './PhoneTransferFlyout'
 import { CardMenu } from './CardMenu'
 import { CopyIndicatorCurve } from './CopyIndicatorCurve'
 import { useFilteredItems } from '../hooks/useFilteredItems'
@@ -692,6 +693,7 @@ export function Panel() {
         <PreviewFlyout isRight={isRight} />
         <IndicatorStyleFlyout isRight={isRight} />
         <LanguageFlyout isRight={isRight} />
+        <PhoneTransferFlyout isRight={isRight} />
         <CardMenu />
       </div>
     </div>

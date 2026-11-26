@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useEdgeHover — the heart of the "invisible until you approach the edge" feel.
  *
  * Detection strategy:
@@ -293,6 +293,7 @@ export function useEdgeHover(): void {
       const state = useStore.getState()
       if (!state.open) return
       if (state.sliderActive || state.edgeTransition?.active) return
+      if (state.phoneTransfer !== null || state.phoneTransferLoading) return
       if (state.dragActive && !state.internalDragReq) return
 
       // If any flyout is open, let it play its exit spring first.
@@ -329,6 +330,7 @@ export function useEdgeHover(): void {
     const scheduleClose = (delay = GRACE_MS) => {
       const state = useStore.getState()
       if (state.sliderActive || state.edgeTransition?.active) return
+      if (state.phoneTransfer !== null || state.phoneTransferLoading) return
       if (state.dragActive && !state.internalDragReq) return
       if (graceTimer !== undefined) return // already closing
 
@@ -430,6 +432,7 @@ export function useEdgeHover(): void {
     const isInsideBlade = () => {
       const state = useStore.getState()
       if (state.sliderActive || state.edgeTransition?.active) return true
+      if (state.phoneTransfer !== null || state.phoneTransferLoading) return true
       if (state.cardMenu && cardMenuHolds(state.cardMenu, state.cardMenuRect, cursorInWindow(state, lastClient.current))) return true
       const timeSincePositionChange = state.sliderReleasedTime > 0 ? Date.now() - state.sliderReleasedTime : Infinity
       if (timeSincePositionChange < 1750) return true
@@ -557,6 +560,16 @@ export function useEdgeHover(): void {
 
       // The card menu (or its note editor) is part of the shelf while the pointer is on it.
       if (state.open && state.cardMenu && cardMenuHolds(state.cardMenu, state.cardMenuRect, cursorInWindow(state, data))) {
+        const now = Date.now()
+        if (now - lastSetInteractiveRef.current > 2000) {
+          lastSetInteractiveRef.current = now
+          edge.setInteractive(true)
+        }
+        cancelClose()
+        return
+      }
+      // Keep shelf and QR transfer modal open while user picks up phone to scan.
+      if (state.open && (state.phoneTransfer !== null || state.phoneTransferLoading)) {
         const now = Date.now()
         if (now - lastSetInteractiveRef.current > 2000) {
           lastSetInteractiveRef.current = now
@@ -790,8 +803,8 @@ export function useEdgeHover(): void {
     const onWindowBlur = () => {
       const state = useStore.getState()
       if (!state.open) return
-      // Don't close during an external OS file drag — the drag surface may
-      // temporarily shift focus to the OS drag-ghost or file manager.
+      // Don't close during an external OS file drag or active QR phone scan.
+      if (state.phoneTransfer !== null || state.phoneTransferLoading) return
       if (state.dragActive && !state.internalDragReq) return
       scheduleClose(400)
     }

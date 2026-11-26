@@ -91,6 +91,10 @@ export interface EdgeApi {
   ocrImageItem: (itemId: string) => Promise<{ ok: boolean; text?: string; error?: string }>
   exportEncryptedBackup: (opts: { passphrase: string; pinnedOnly: boolean }) => Promise<{ ok: boolean; count?: number; path?: string; canceled?: boolean; error?: string }>
   importEncryptedBackup: (opts: { passphrase: string }) => Promise<{ ok: boolean; count?: number; canceled?: boolean; error?: string }>
+  startPhoneTransfer: (opts: { mode: 'send' | 'receive'; itemId?: string }) => Promise<import('./types').PhoneTransferSessionInfo | { error: string }>
+  stopPhoneTransfer: () => Promise<void>
+  openPhoneTransferFolder: () => Promise<boolean>
+  onPhoneTransferEvent: (cb: (ev: import('./types').PhoneTransferActivity) => void) => () => void
 
   /* Main -> Renderer */
   onItems: (cb: (items: import('./types').ClipboardItemDto[], meta?: { reason?: 'usage' | 'capture' }) => void) => () => void

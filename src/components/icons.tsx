@@ -125,6 +125,27 @@ export const NoteIcon = uiIcon('pencilSimple')
 export const PasteIcon = uiIcon('clipboardText')
 export const DownloadIcon = uiIcon('downloadSimple')
 
+export const QrCodeIcon = (p: P) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={Number(p.width ?? p.height ?? 16)}
+    height={Number(p.width ?? p.height ?? 16)}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+    {...(p as any)}
+  >
+    <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2" />
+    <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2" />
+    <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2" />
+    <path d="M14 14h2.5v2.5H14zM18.5 14v2.5M14 19.5h3.5M19 18.5v1.5" />
+  </svg>
+)
+
 export const ArrowsClockwiseIcon = uiIcon('arrowsClockwise')
 
 export const EmojiSmileIcon = uiIcon('smiley', 18)

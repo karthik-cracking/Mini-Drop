@@ -269,6 +269,22 @@ export interface WirelessBatteryDevice {
   connected?: boolean
 }
 
+export interface PhoneTransferSessionInfo {
+  active: boolean
+  mode: 'send' | 'receive'
+  url: string
+  qrMatrix: boolean[][]
+  itemLabel?: string
+  targetDir?: string
+  expiresAt: number
+}
+
+export interface PhoneTransferActivity {
+  kind: 'connected' | 'sent' | 'received' | 'error' | 'stopped'
+  detail: string
+  at: number
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   hotZoneHeight: 0.25,
   hotZoneWidth: 3,

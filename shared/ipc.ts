@@ -182,6 +182,15 @@ export interface InvokeMap {
 
   /** Import items (and images) from a local encrypted .minidrop backup file. */
   'backup:import': { args: [opts: { passphrase: string }]; result: { ok: boolean; count?: number; canceled?: boolean; error?: string } }
+
+  /** Start a temporary LAN QR Wi-Fi transfer session (send item or receive from phone). */
+  'phone-transfer:start': { args: [opts: { mode: 'send' | 'receive'; itemId?: string }]; result: import('./types').PhoneTransferSessionInfo | { error: string } }
+
+  /** Stop the active LAN QR Wi-Fi transfer server. */
+  'phone-transfer:stop': { args: []; result: void }
+
+  /** Open the local Mini Transfers receive folder in Explorer. */
+  'phone-transfer:open-folder': { args: []; result: boolean }
 }
 
 /* ------------------------------------------------------------------ */
@@ -221,6 +230,8 @@ export interface EventMap {
   'app:update-downloaded': [info: { version: string }]
   /** Pushed when wireless device battery status updates. */
   'battery:devices': [devices: import('./types').WirelessBatteryDevice[]]
+  /** Live status updates from the LAN Wi-Fi phone transfer server. */
+  'phone-transfer:event': [event: import('./types').PhoneTransferActivity]
   /** Fired to activate or reactivate the warm snipping window with new screenshot data. */
   'snipping:activate': [data: { dataUrl: string; bounds: { x: number; y: number; width: number; height: number }; dpr: number; autoSave?: boolean }]
   /**

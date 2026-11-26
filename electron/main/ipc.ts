@@ -37,6 +37,7 @@ import { captureFullScreen, startRegionCapture, commitRegion, cancelRegion, getS
 import { ocrImageItem } from './ocr'
 import { exportEncryptedBackup, importEncryptedBackup } from './backup'
 import { pollWirelessDevices } from './battery'
+import { startPhoneTransferSession, stopPhoneTransferSession, openTransferFolder } from './phoneTransfer'
 
 export { isStoreBuild }
 
@@ -912,6 +913,18 @@ export function registerIpc(): void {
 
   handle('backup:import', async (opts) => {
     return await importEncryptedBackup(opts)
+  })
+
+  handle('phone-transfer:start', async (opts) => {
+    return await startPhoneTransferSession(opts)
+  })
+
+  handle('phone-transfer:stop', () => {
+    stopPhoneTransferSession()
+  })
+
+  handle('phone-transfer:open-folder', () => {
+    return openTransferFolder()
   })
 }
 

@@ -237,6 +237,11 @@ const api = {
   ocrImageItem: (itemId: string) => invoke('item:ocr', itemId),
   exportEncryptedBackup: (opts: { passphrase: string; pinnedOnly: boolean }) => invoke('backup:export', opts),
   importEncryptedBackup: (opts: { passphrase: string }) => invoke('backup:import', opts),
+  startPhoneTransfer: (opts: { mode: 'send' | 'receive'; itemId?: string }) => invoke('phone-transfer:start', opts),
+  stopPhoneTransfer: () => invoke('phone-transfer:stop'),
+  openPhoneTransferFolder: () => invoke('phone-transfer:open-folder'),
+  onPhoneTransferEvent: (cb: (ev: import('../../shared/types').PhoneTransferActivity) => void) =>
+    on('phone-transfer:event', cb),
 
   /* Main -> Renderer */
   onItems: (cb: (items: EventArgs<'state:items'>[0]) => void) => on('state:items', cb),
