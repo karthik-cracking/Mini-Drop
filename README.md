@@ -70,6 +70,7 @@ Standard Windows `Win+V` breaks your flow: it hijacks focus, has no screenshot e
 
 Built on top of Edge-Drop v0.4.0's curved glass UI, Mini-Drop adds a full capture, OCR, privacy, and hardware suite:
 
+- **QR Code Wi-Fi Phone ↔ PC Transfer (`v0.4.2`):** Click the **QR** button in the header (or right-click any card → **Send to Phone (QR)**) to spin up an encrypted-token local Wi-Fi transfer session — scan from your phone to upload multiple files/photos straight onto the shelf or send any text, link, image, or file back to your phone with zero cloud servers or cables.
 - **Stream Proof Privacy (`v0.4.1`):** Toggle **Stream Proof** in **Settings → Behaviour** to apply Windows `WDA_EXCLUDEFROMCAPTURE` across the shelf, settings, snipping overlay, and pinned windows — staying 100% visible on your monitor while hidden from OBS, Discord screen share, Zoom, Teams, and screen recorders.
 - **0ms Screenshot Studio (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>):** Pre-warmed standby overlay with in-memory freeze streaming, cursor-aware multi-monitor capture, and a floating quick-action toolbar (**Arrow**, **Box**, **Blur / Redact**, **Undo**, **OCR**, **Pin to Screen**, **Copy**, **Save**).
 - **100% Offline Windows OCR:** Right-click any image card → **Copy Text (OCR)** (or click **OCR** inside the snipping toolbar) using native `Windows.Media.Ocr` — zero cloud requests.
@@ -188,7 +189,7 @@ Built on top of Edge-Drop v0.4.0's curved glass UI, Mini-Drop adds a full captur
 
 **Windows 10 & Windows 11 (64-bit):**
 
-1. Download **`Mini-Drop-Setup-0.4.1.exe`** from the **[GitHub Releases](https://github.com/karthik-cracking/Mini-Drop/releases/latest)** page.
+1. Download **`Mini-Drop-Setup-0.4.2.exe`** from the **[GitHub Releases](https://github.com/karthik-cracking/Mini-Drop/releases/latest)** page.
 2. Run the installer and follow the setup wizard (supports automatic GitHub update checks: *Automatic*, *Notify me*, or *Off*).
 
 > [!NOTE]
