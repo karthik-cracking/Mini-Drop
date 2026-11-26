@@ -15,6 +15,7 @@ import { filterValidPaths, isExistingFilePath } from './pathValidation'
 import { type InvokeMap, type InvokeChannel, type SendMap, type SendChannel } from '../../shared/ipc'
 import { getStore, loadSettings, saveSettings, pushState, addFiles, getWatcher } from './state'
 import { resyncHover, sendToMainWindow, setInteractive, setHeartbeatPaused, setHotZoneWidth, repositionWindow, getDisplayListOptions, popUpAndRetract, setWindowFocusable, captureExternalForeground, traceFg, resolvePasteTarget } from './window'
+import { syncAllWindowsContentProtection } from './contentProtection'
 import { registerGlobalHotkey } from './index'
 import { getOnboardingWindow } from './onboardingWindow'
 import { rebuildTrayMenu } from './tray'
@@ -785,6 +786,9 @@ export function registerIpc(): void {
     }
     if (patch.incognito !== undefined) {
       getWatcher().setPaused(patch.incognito)
+    }
+    if (patch.streamProof !== undefined) {
+      syncAllWindowsContentProtection(Boolean(next.streamProof))
     }
     if (patch.stickPosition !== undefined || patch.stickDisplayId !== undefined || patch.verticalOffset !== undefined || patch.horizontalOffset !== undefined) {
       repositionWindow()

@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { saveSettings, loadSettings, pushState } from './state'
+import { syncContentProtectionFromSettings } from './contentProtection'
 import { ONBOARDING_VERSION } from '../../shared/onboarding'
 
 let onboardingWindow: BrowserWindow | null = null
@@ -31,6 +32,7 @@ export function createOnboardingWindow(): void {
   })
 
   // Standard window behavior (not always on top)
+  syncContentProtectionFromSettings(onboardingWindow)
 
   if (process.env.ELECTRON_RENDERER_URL) {
     onboardingWindow.loadURL(process.env.ELECTRON_RENDERER_URL + '#/onboarding')

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The edge panel BrowserWindow.
  *
  * The window is the full *expanded* size and sits at the edge of the stick
@@ -25,6 +25,7 @@ import { isSafeExternalUrl } from './externalUrl'
 import { WorkAreaCache } from './workAreaCache'
 import { probeSeamAware, isNearProximity, type SeamTickState } from './stickProbe'
 import { loadSettings, saveSettings } from '../store/settings'
+import { syncContentProtectionFromSettings } from './contentProtection'
 import { isFullscreenAppActive, registerFullscreenActiveListener } from './fullscreen'
 import { noteUiMotion } from './thumbnailCache'
 import { isExternalDragActive } from './externalDrag'
@@ -808,6 +809,7 @@ export function createWindow(): BrowserWindow {
 
   // Start click-through with no forwarding — edge detection is done via cursor poll.
   mainWindow.setIgnoreMouseEvents(true, { forward: false })
+  syncContentProtectionFromSettings(mainWindow)
 
   // Apply WS_EX_NOACTIVATE so clicking the panel never steals OS focus from the active application.
   applyNoActivateStyle(mainWindow, true)
@@ -926,6 +928,7 @@ export function createWindow(): BrowserWindow {
 
   mainWindow.once('ready-to-show', () => {
     if (!mainWindow) return
+    syncContentProtectionFromSettings(mainWindow)
     mainWindow.showInactive()
     // 'screen-saver' level stays above fullscreen browser windows and games.
     mainWindow.setAlwaysOnTop(true, 'screen-saver')

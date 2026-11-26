@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { encryptBackupPayload, decryptBackupPayload } from '../electron/main/backup'
 import { checkLowBatteryAlerts } from '../electron/main/battery'
-import { Notification } from 'electron'
+import { applyWindowContentProtection, syncAllWindowsContentProtection } from '../electron/main/contentProtection'
+import { DEFAULT_SETTINGS } from '../shared/types'
+import { Notification, BrowserWindow } from 'electron'
 
 const mockShow = vi.fn()
 vi.mock('../electron/store/paths', async () => {
@@ -22,7 +24,10 @@ vi.mock('electron', async () => {
   MockNotification.isSupported = () => true
   return {
     ...actual,
-    Notification: MockNotification
+    Notification: MockNotification,
+    BrowserWindow: {
+      getAllWindows: vi.fn(() => [])
+    }
   }
 })
 
@@ -96,5 +101,32 @@ describe('Low-Battery Toast Alert', () => {
     // Drops below 15% again later -> alerts once more
     checkLowBatteryAlerts([{ ...dev, percent: 14, charging: false }], true)
     expect(mockShow).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Stream Proof (Content Protection)', () => {
+  it('defaults streamProof to false in DEFAULT_SETTINGS', () => {
+    expect(DEFAULT_SETTINGS.streamProof).toBe(false)
+  })
+
+  it('applies setContentProtection safely and skips destroyed windows', () => {
+    const alive = {
+      isDestroyed: () => false,
+      setContentProtection: vi.fn()
+    } as any
+    const destroyed = {
+      isDestroyed: () => true,
+      setContentProtection: vi.fn()
+    } as any
+
+    expect(applyWindowContentProtection(alive, true)).toBe(true)
+    expect(alive.setContentProtection).toHaveBeenCalledWith(true)
+    expect(applyWindowContentProtection(destroyed, true)).toBe(false)
+    expect(destroyed.setContentProtection).not.toHaveBeenCalled()
+
+    const spyAll = vi.spyOn(BrowserWindow, 'getAllWindows').mockReturnValue([alive, destroyed])
+    expect(syncAllWindowsContentProtection(false)).toBe(1)
+    expect(alive.setContentProtection).toHaveBeenCalledWith(false)
+    spyAll.mockRestore()
   })
 })

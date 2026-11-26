@@ -968,6 +968,17 @@ export function Settings({
               trailing: <Toggle checked={settings.incognito} onChange={(v) => patch({ incognito: v })} />
             },
             {
+              id: 'stream-proof',
+              title: 'Stream Proof',
+              desc: 'Hide Mini-Drop shelf, settings, snipping overlay, and pinned windows from screen recordings, OBS, and livestreams',
+              trailing: (
+                <Toggle
+                  checked={settings.streamProof ?? false}
+                  onChange={(v) => patch({ streamProof: v })}
+                />
+              )
+            },
+            {
               id: 'wireless-battery',
               title: t('behaviour.wirelessBatteryTitle') || 'Wireless Device Battery',
               desc: t('behaviour.wirelessBatteryDesc') || 'Show battery percentage and charging status for connected wireless mice, keyboards, and headsets',
@@ -980,8 +991,8 @@ export function Settings({
             },
             {
               id: 'low-battery-alert',
-              title: t('behaviour.lowBatteryAlertTitle') || 'Low-Battery Toast Alert',
-              desc: t('behaviour.lowBatteryAlertDesc') || 'Notify once when a wireless mouse or headset drops below 15%',
+              title: t('behaviour.lowBatteryAlertTitle') === 'behaviour.lowBatteryAlertTitle' ? 'Low-Battery Toast Alert' : t('behaviour.lowBatteryAlertTitle'),
+              desc: t('behaviour.lowBatteryAlertDesc') === 'behaviour.lowBatteryAlertDesc' ? 'Notify once when a wireless mouse or headset drops below 15%' : t('behaviour.lowBatteryAlertDesc'),
               trailing: (
                 <Toggle
                   checked={settings.lowBatteryAlert ?? true}
@@ -1318,15 +1329,15 @@ export function Settings({
             },
             {
               id: 'encrypted-backup',
-              title: t('behaviour.backupTitle') || 'Encrypted Backup & Export',
-              desc: t('behaviour.backupDesc') || 'Export pinned items & snippets to a passphrase-encrypted .minidrop file, or restore on a new PC',
+              title: t('behaviour.backupTitle') === 'behaviour.backupTitle' ? 'Encrypted Backup & Export' : t('behaviour.backupTitle'),
+              desc: t('behaviour.backupDesc') === 'behaviour.backupDesc' ? 'Export pinned items & snippets to a passphrase-encrypted .minidrop file, or restore on a new PC' : t('behaviour.backupDesc'),
               below: (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
                   <input
                     type="password"
                     value={backupPass}
                     onChange={(e) => setBackupPass(e.target.value)}
-                    placeholder={t('behaviour.backupPassPlaceholder') || 'Enter passphrase (min 4 chars)...'}
+                    placeholder={t('behaviour.backupPassPlaceholder') === 'behaviour.backupPassPlaceholder' ? 'Enter passphrase (min 4 chars)...' : t('behaviour.backupPassPlaceholder')}
                     disabled={backupBusy}
                     style={{
                       width: '100%',

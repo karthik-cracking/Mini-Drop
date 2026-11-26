@@ -252,6 +252,8 @@ export interface Settings {
   showWirelessBattery?: boolean
   /** When true, sends a one-time low-battery notification when a wireless device drops below 15%. Default: true. */
   lowBatteryAlert?: boolean
+  /** When true, excludes Mini-Drop windows from screen capture, recordings, and livestreams. Default: false. */
+  streamProof?: boolean
 }
 
 export type WirelessDeviceKind = 'mouse' | 'keyboard' | 'headset' | 'gamepad' | 'phone' | 'speaker' | 'other'
@@ -307,7 +309,8 @@ export const DEFAULT_SETTINGS: Settings = {
   screenshotAutoSaveRegion: false,
   screenshotFolder: undefined,
   showWirelessBattery: true,
-  lowBatteryAlert: true
+  lowBatteryAlert: true,
+  streamProof: false
 }
 
 

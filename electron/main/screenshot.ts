@@ -10,6 +10,7 @@ import { createId } from '../store/ids'
 import * as clipboard from '../clipboard/osClipboard'
 import type { ItemData, Settings } from '../../shared/types'
 import { getMainWindow, sendToMainWindow, isInteractive } from './window'
+import { syncContentProtectionFromSettings } from './contentProtection'
 import { PATHS } from '../store/paths'
 import { extractTextFromImage } from './ocr'
 
@@ -262,6 +263,7 @@ function createSnippingWindow(targetDisplay?: Display): BrowserWindow {
   })
 
   snippingWindow.setAlwaysOnTop(true, 'screen-saver')
+  syncContentProtectionFromSettings(snippingWindow)
 
   if (process.env.ELECTRON_RENDERER_URL) {
     snippingWindow.loadURL(process.env.ELECTRON_RENDERER_URL + '#/snipping')
@@ -342,6 +344,7 @@ export async function startRegionCapture(): Promise<boolean> {
 
     win.setBounds(currentDisplay.bounds)
     win.setAlwaysOnTop(true, 'screen-saver')
+    syncContentProtectionFromSettings(win)
     win.webContents.send('snipping:activate', snippingData)
     win.show()
     win.focus()
@@ -388,6 +391,7 @@ export function createPinnedImageWindow(img: NativeImage, logicalW: number, logi
   })
 
   pinWin.setAlwaysOnTop(true, 'screen-saver')
+  syncContentProtectionFromSettings(pinWin)
   pinnedWindows.add(pinWin)
   pinWin.on('closed', () => {
     pinnedWindows.delete(pinWin)

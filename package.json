@@ -1,6 +1,6 @@
 {
   "name": "mini-drop",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Mini-Drop — a clipboard manager that lives on the left edge of your screen and expands on hover.",
   "author": "Mini-Drop",
   "license": "UNLICENSED",
@@ -74,7 +74,7 @@
     ],
     "publish": {
       "provider": "github",
-      "owner": "MiniDrop",
+      "owner": "karthik-cracking",
       "repo": "Mini-Drop"
     },
     "win": {

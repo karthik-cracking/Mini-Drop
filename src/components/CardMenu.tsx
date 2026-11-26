@@ -455,7 +455,7 @@ function MenuList({ item }: { item: ClipboardItemDto }) {
       <MenuRow
         key="ocr"
         icon={<TypeIcon />}
-        label={t('menu.copyTextOcr') || 'Copy Text (OCR)'}
+        label={t('menu.copyTextOcr') === 'menu.copyTextOcr' ? 'Copy Text (OCR)' : t('menu.copyTextOcr')}
         onSelect={() => {
           close()
           void window.edge.ocrImageItem(item.id)

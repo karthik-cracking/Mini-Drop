@@ -126,7 +126,7 @@ describe('GitHub vs Store packaging contracts (on-disk, not assumed)', () => {
   it('keeps GitHub Releases as the NSIS publish source and NSIS artifact name', () => {
     expect(pkg.build.publish).toEqual({
       provider: 'github',
-      owner: 'MiniDrop',
+      owner: 'karthik-cracking',
       repo: 'Mini-Drop'
     })
     expect(pkg.build.nsis.artifactName).toContain('${version}')

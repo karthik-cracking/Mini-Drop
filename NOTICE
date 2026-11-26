@@ -17,4 +17,6 @@ Summary of Modifications & Additions in Mini-Drop:
 - Integrated Wireless Device Battery Monitor (BatteryHub) with 30-minute
   sleep grace period, color-coded icons, and one-time Low-Battery Toast Alert.
 - Added Local AES-256-GCM Encrypted Backup & Restore (.minidrop files).
+- Added Stream Proof mode (BrowserWindow.setContentProtection / WDA_EXCLUDEFROMCAPTURE)
+  to exclude Mini-Drop windows from screen recordings and livestreams.
 - Added NSIS Finish-page foreground focus handling (resources/installer.nsh).
