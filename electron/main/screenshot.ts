@@ -23,6 +23,27 @@ interface ActiveCapture {
 let activeCapture: ActiveCapture | null = null
 let activeSnipBuffer: Buffer | null = null
 let snippingWindow: BrowserWindow | null = null
+let snippingIdleTimer: ReturnType<typeof setTimeout> | null = null
+const SNIPPING_IDLE_UNLOAD_MS = 60_000
+
+function clearSnippingIdleTimer(): void {
+  if (snippingIdleTimer !== null) {
+    clearTimeout(snippingIdleTimer)
+    snippingIdleTimer = null
+  }
+}
+
+/** Unload the hidden snipping renderer after idle so Mini-Drop does not keep a 2nd Chromium process in RAM forever. */
+function scheduleSnippingIdleUnload(): void {
+  clearSnippingIdleTimer()
+  snippingIdleTimer = setTimeout(() => {
+    snippingIdleTimer = null
+    if (!activeCapture && snippingWindow && !snippingWindow.isDestroyed() && !snippingWindow.isVisible()) {
+      snippingWindow.destroy()
+      snippingWindow = null
+    }
+  }, SNIPPING_IDLE_UNLOAD_MS)
+}
 
 export function getActiveSnipBuffer(): Buffer | null {
   return activeSnipBuffer
@@ -224,6 +245,7 @@ export function warmUpSnippingWindow(): void {
 
 /** Cleanup snipping window on app exit. */
 export function destroySnippingWindow(): void {
+  clearSnippingIdleTimer()
   if (snippingWindow && !snippingWindow.isDestroyed()) {
     snippingWindow.destroy()
     snippingWindow = null
@@ -306,6 +328,7 @@ export async function captureFullScreen(): Promise<boolean> {
 /** Start region screenshot: freezes the screen and opens the snipping overlay instantly. */
 export async function startRegionCapture(): Promise<boolean> {
   try {
+    clearSnippingIdleTimer()
     // If shelf is open, retract it with minimal settle delay; if closed, 0ms delay
     if (isInteractive()) {
       sendToMainWindow('window:toggle', false)
@@ -338,16 +361,17 @@ export async function startRegionCapture(): Promise<boolean> {
       autoSave: settings.screenshotAutoSaveRegion ?? false
     }
 
-    const win = snippingWindow && !snippingWindow.isDestroyed()
-      ? snippingWindow
-      : createSnippingWindow(currentDisplay)
+    const hadWarmWin = !!(snippingWindow && !snippingWindow.isDestroyed())
+    const win = hadWarmWin ? snippingWindow! : createSnippingWindow(currentDisplay)
 
     win.setBounds(currentDisplay.bounds)
     win.setAlwaysOnTop(true, 'screen-saver')
     syncContentProtectionFromSettings(win)
-    win.webContents.send('snipping:activate', snippingData)
-    win.show()
-    win.focus()
+    if (hadWarmWin) {
+      win.webContents.send('snipping:activate', snippingData)
+      win.show()
+      win.focus()
+    }
 
     return true
   } catch (err) {
@@ -448,6 +472,7 @@ export async function commitRegion(bounds: {
     if (snippingWindow && !snippingWindow.isDestroyed()) {
       snippingWindow.hide()
     }
+    scheduleSnippingIdleUnload()
 
     let cropped: NativeImage
     if (bounds.annotatedDataUrl) {
@@ -518,6 +543,7 @@ export function cancelRegion(): void {
     snippingWindow.hide()
   }
   cleanupActiveCapture()
+  scheduleSnippingIdleUnload()
 }
 
 /** Provide frozen screen capture data to the snipping window. */

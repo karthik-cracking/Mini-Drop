@@ -34,7 +34,6 @@ import { stopPhoneTransferSession } from './phoneTransfer'
 import {
   captureFullScreen,
   startRegionCapture,
-  warmUpSnippingWindow,
   destroySnippingWindow,
   getActiveSnipBuffer
 } from './screenshot'
@@ -138,7 +137,6 @@ app.whenReady().then(() => {
   registerSendListeners()
   initState()
   initBatteryMonitor()
-  warmUpSnippingWindow()
   prewarmDragIcons(isInteractive)
 
   // Reflect settings immediately.

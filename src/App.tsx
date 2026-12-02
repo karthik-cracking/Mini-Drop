@@ -82,15 +82,7 @@ export default function App() {
           )
           .catch(() => undefined)
       } catch { /* ignore */ }
-      // 3. Shared AudioContext singleton — creation/resume off the gesture.
-      try {
-        void import('./lib/soundEffects')
-          .then((m) => {
-            try { m.warmAudioContext() } catch { /* ignore */ }
-          })
-          .catch(() => undefined)
-      } catch { /* ignore */ }
-      // 4. Framer-motion solver JIT (module already bundled via Panel).
+      // 3. Framer-motion solver JIT (module already bundled via Panel).
       try {
         void import('framer-motion')
           .then((m) => {
@@ -101,7 +93,7 @@ export default function App() {
           })
           .catch(() => undefined)
       } catch { /* ignore */ }
-      // 5. First viewport thumbnails — prefetch through the same
+      // 4. First viewport thumbnails — prefetch through the same
       // edgelocal/data URLs the cards use, warming both the main-process
       // thumbnail cache and Chromium's decoded-image cache.
       try {

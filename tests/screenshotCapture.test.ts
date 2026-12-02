@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DEFAULT_SETTINGS, type Settings } from '../shared/types'
 import { loadSettings } from '../electron/store/settings'
 import {
@@ -80,5 +82,17 @@ describe('Screenshot Capture & Settings Shortcuts', () => {
     expect(y).toBe(150)
     expect(width).toBe(300)
     expect(height).toBe(250)
+  })
+
+  it('unloads idle snipping renderer and avoids eager startup pre-warm to save RAM', () => {
+    const root = join(__dirname, '..')
+    const indexSrc = readFileSync(join(root, 'electron/main/index.ts'), 'utf8')
+    const shotSrc = readFileSync(join(root, 'electron/main/screenshot.ts'), 'utf8')
+    const soundSrc = readFileSync(join(root, 'src/lib/soundEffects.ts'), 'utf8')
+    expect(indexSrc).not.toContain('warmUpSnippingWindow()')
+    expect(shotSrc).toContain('SNIPPING_IDLE_UNLOAD_MS')
+    expect(shotSrc).toContain('scheduleSnippingIdleUnload()')
+    expect(soundSrc).toContain('IDLE_CLOSE_MS')
+    expect(soundSrc).toContain('closeAudioContext()')
   })
 })

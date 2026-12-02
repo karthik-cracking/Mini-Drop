@@ -1,4 +1,4 @@
-﻿/**
+/**
  * UI sound design for Mini-Drop, synthesized live with the Web Audio API.
  *
  * Every sound is built from the same three ingredients, so the app speaks with
@@ -31,11 +31,31 @@ function isSoundEnabled(): boolean {
 
 /**
  * A running AudioContext keeps the audio device stream open and wakes the CPU
- * ~200 times a second even in silence. Pause it this long after it was last
- * needed; every sound is far shorter, so none is ever cut off.
+ * ~200 times a second even in silence; keeping it alive indefinitely also pins
+ * Chromium's AudioService utility process in RAM. Suspend quickly after 2s,
+ * and close completely after 30s of idle so background RAM drops back down.
  */
 const IDLE_SUSPEND_MS = 2000
+const IDLE_CLOSE_MS = 30_000
 let idleTimer: ReturnType<typeof setTimeout> | undefined
+let closeTimer: ReturnType<typeof setTimeout> | undefined
+
+function closeAudioContext(): void {
+  if (idleTimer !== undefined) {
+    clearTimeout(idleTimer)
+    idleTimer = undefined
+  }
+  if (closeTimer !== undefined) {
+    clearTimeout(closeTimer)
+    closeTimer = undefined
+  }
+  const ctx = audioCtx
+  audioCtx = null
+  bus = null
+  if (ctx && typeof ctx.close === 'function') {
+    ctx.close().catch(() => {})
+  }
+}
 
 function armIdleSuspend(): void {
   if (idleTimer !== undefined) clearTimeout(idleTimer)
@@ -43,10 +63,19 @@ function armIdleSuspend(): void {
     idleTimer = undefined
     if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {})
   }, IDLE_SUSPEND_MS)
+
+  if (closeTimer !== undefined) clearTimeout(closeTimer)
+  closeTimer = setTimeout(() => {
+    closeTimer = undefined
+    closeAudioContext()
+  }, IDLE_CLOSE_MS)
 }
 
 function getAudioContext(): any | null {
-  if (!isSoundEnabled()) return null
+  if (!isSoundEnabled()) {
+    if (audioCtx) closeAudioContext()
+    return null
+  }
   const win = typeof globalThis !== 'undefined' ? (globalThis as any).window : undefined
   if (!win) return null
   if (!audioCtx) {
