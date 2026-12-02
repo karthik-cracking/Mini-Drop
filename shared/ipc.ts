@@ -228,6 +228,8 @@ export interface EventMap {
   'app:update-progress': [progress: { percent: number; bytesPerSecond?: number; transferred?: number; total?: number }]
   /** Fired by electron-updater when the update has been fully downloaded and is ready to install. */
   'app:update-downloaded': [info: { version: string }]
+  /** Fired when checking for or downloading an update fails so renderer exits Connecting state. */
+  'app:update-error': [error: string]
   /** Pushed when wireless device battery status updates. */
   'battery:devices': [devices: import('./types').WirelessBatteryDevice[]]
   /** Live status updates from the LAN Wi-Fi phone transfer server. */

@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 const path = require('path');
 
 const cachePath = path.join(__dirname, '.translate-cache.json');

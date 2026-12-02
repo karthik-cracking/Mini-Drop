@@ -120,4 +120,5 @@ export interface EdgeApi {
   onUpdateAvailable: (cb: (info: { version: string }) => void) => () => void
   onUpdateProgress: (cb: (progress: { percent: number; bytesPerSecond?: number; transferred?: number; total?: number }) => void) => () => void
   onUpdateDownloaded: (cb: (info: { version: string }) => void) => () => void
+  onUpdateError?: (cb: (error: string) => void) => () => void
 }

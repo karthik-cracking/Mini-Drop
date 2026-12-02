@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react'
+import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store/appStore'
 import type { DisplayInfo, UpdateMode } from '../../shared/types'
@@ -308,7 +308,7 @@ export function Settings({
   const handleStartDownload = () => useStore.getState().startManualDownload()
 
   const isManualDownloading = checkState.status === 'downloading'
-  const isDownloading = isManualDownloading || (!updateDownloaded && !!updateInfo?.hasUpdate && (updateMode === 'auto' || !!updateInfo?.downloadProgress))
+  const isDownloading = isManualDownloading || (!updateDownloaded && checkState.status !== 'error' && !!updateInfo?.hasUpdate && (updateMode === 'auto' || !!updateInfo?.downloadProgress))
   // Update waiting for a user decision (Notify mode prompt or available check).
   const hasBackgroundUpdate = !updateDownloaded && !isDownloading && (!!updateInfo?.hasUpdate || checkState.status === 'available')
   const downloadPercent = updateInfo?.downloadProgress?.percent ?? 0

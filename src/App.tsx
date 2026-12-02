@@ -263,6 +263,9 @@ export default function App() {
     const offUpdateDownloaded = edge.onUpdateDownloaded((info) => {
       useStore.getState().setUpdateDownloaded(info)
     })
+    const offUpdateError = edge.onUpdateError?.((msg) => {
+      useStore.getState().setUpdateError(msg)
+    })
     const offCopyFlare = edge.onCopyFlare(() => {
       if (useStore.getState().isInternalCopying) return
       useStore.getState().triggerCopyFlare()
@@ -294,6 +297,7 @@ export default function App() {
       offUpdateAvailable()
       offUpdateProgress()
       offUpdateDownloaded()
+      offUpdateError?.()
       offCopyFlare()
       offWirelessDevices()
     }

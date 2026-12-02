@@ -262,6 +262,7 @@ const api = {
   onUpdateAvailable: (cb: (info: { version: string }) => void) => on('app:update-available', cb),
   onUpdateProgress: (cb: (progress: { percent: number; bytesPerSecond?: number; transferred?: number; total?: number }) => void) => on('app:update-progress', cb),
   onUpdateDownloaded: (cb: (info: { version: string }) => void) => on('app:update-downloaded', cb),
+  onUpdateError: (cb: (error: string) => void) => on('app:update-error', cb),
 
   /* Drag helpers */
   // (Handled natively by capturing drop event above)

@@ -46,4 +46,13 @@ describe('update prompt placement contracts (promoted lifecycle, bottom hides wh
     const src = read('src/store/appStore.ts')
     expect(src).toContain("mc.version !== info.version")
   })
+
+  it('updater triggers download in auto mode and surfaces errors instead of hanging on Connecting...', () => {
+    const updater = read('electron/main/updater.ts')
+    const settings = read('src/components/Settings.tsx')
+    expect(updater).toContain('disableDifferentialDownload = true')
+    expect(updater).toContain('emitUpdateError')
+    expect(updater).toContain("if (mode === 'auto')")
+    expect(settings).toContain("checkState.status !== 'error'")
+  })
 })

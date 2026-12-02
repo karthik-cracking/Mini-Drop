@@ -15,6 +15,37 @@ export interface CachedUpdateInfo {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _autoUpdater: any = null
 let _cachedUpdateInfo: CachedUpdateInfo | null = null
+let downloadInFlight: Promise<void> | null = null
+
+function emitUpdateError(err: unknown): void {
+  const msg = typeof err === 'string' ? err : (err as { message?: string })?.message || 'Update failed'
+  if (_cachedUpdateInfo && !_cachedUpdateInfo.downloaded) {
+    _cachedUpdateInfo.downloadProgress = undefined
+  }
+  const fn = (pushState as { updateError?: (message: string) => void }).updateError
+  fn?.(msg)
+}
+
+function getSafeUpdateMode(): ReturnType<typeof resolveUpdateMode> {
+  try {
+    return resolveUpdateMode(getSettings())
+  } catch {
+    return 'auto'
+  }
+}
+
+function ensureAutoUpdater(): any {
+  if (_autoUpdater) return _autoUpdater
+  const { autoUpdater } = require('electron-updater')
+  _autoUpdater = autoUpdater
+  // Stream the full installer directly so GitHub releases show live % progress immediately
+  // instead of sitting at "Connecting..." during multi-range blockmap negotiations.
+  _autoUpdater.disableDifferentialDownload = true
+  if (!app.isPackaged) {
+    _autoUpdater.forceDevUpdateConfig = true
+  }
+  return _autoUpdater
+}
 
 export function getCachedUpdateState(): CachedUpdateInfo | null {
   return _cachedUpdateInfo
@@ -161,23 +192,15 @@ export async function checkForUpdatesManual(): Promise<{ status: string; version
     return { status: 'up-to-date', version: app.getVersion() }
   }
 
-  // Ensure autoUpdater reference is initialized for subsequent download calls
-  if (!_autoUpdater) {
-    try {
-      const { autoUpdater } = require('electron-updater')
-      _autoUpdater = autoUpdater
-      _autoUpdater.autoDownload = false
-      _autoUpdater.autoInstallOnAppQuit = false
-      if (!app.isPackaged) {
-        _autoUpdater.forceDevUpdateConfig = true
-      }
-    } catch {
-      /* ignore */
-    }
-  } else {
+  try {
+    ensureAutoUpdater()
     _autoUpdater.autoDownload = false
     _autoUpdater.autoInstallOnAppQuit = false
+  } catch {
+    /* ignore */
   }
+
+  const mode = getSafeUpdateMode()
 
   // 1. Fast path: Direct GitHub API query (returns in ~300ms)
   const fastResult = await checkGitHubReleaseFast()
@@ -188,8 +211,17 @@ export async function checkForUpdatesManual(): Promise<{ status: string; version
       console.log(`[AutoUpdater] Fast check found new version: v${latestVersion} (current: v${currentVersion})`)
       _cachedUpdateInfo = { hasUpdate: true, latestVersion, downloaded: false }
       pushState.updateAvailable({ version: latestVersion })
+      syncAutoUpdaterState()
+      // In 'auto' mode Settings immediately shows the downloading progress UI,
+      // so actually start downloading instead of staying stuck on "Connecting...".
+      if (mode === 'auto') {
+        void startUpdateDownload().catch((err) => {
+          console.warn('[AutoUpdater] Auto-download after manual check failed:', err)
+        })
+      }
       return { status: 'available', version: latestVersion }
     } else {
+      syncAutoUpdaterState()
       console.log(`[AutoUpdater] Fast check confirms app is up to date: v${currentVersion}`)
       return { status: 'up-to-date', version: currentVersion }
     }
@@ -205,11 +237,18 @@ export async function checkForUpdatesManual(): Promise<{ status: string; version
       const result = await Promise.race([checkPromise, timeoutPromise])
       if (result && result.updateInfo && semverCompare(result.updateInfo.version, app.getVersion()) > 0) {
         _cachedUpdateInfo = { hasUpdate: true, latestVersion: result.updateInfo.version, downloaded: false }
+        if (mode === 'auto') {
+          void startUpdateDownload().catch((err) => {
+            console.warn('[AutoUpdater] Auto-download after fallback check failed:', err)
+          })
+        }
         return { status: 'available', version: result.updateInfo.version }
       }
       return { status: 'up-to-date', version: app.getVersion() }
     } catch (err: any) {
       return { status: 'error', error: typeof err === 'string' ? err : err?.message || 'Failed to check for updates' }
+    } finally {
+      syncAutoUpdaterState()
     }
   }
 
@@ -217,36 +256,56 @@ export async function checkForUpdatesManual(): Promise<{ status: string; version
 }
 
 /**
- * Trigger download of the update when user clicks "Download & Update" in manual mode.
+ * Trigger download of the update when user clicks "Update" or manual check finds one in 'auto' mode.
  */
 export async function startUpdateDownload(): Promise<void> {
   if (isStoreBuild()) return
-  if (!_autoUpdater) {
-    try {
-      const { autoUpdater } = require('electron-updater')
-      _autoUpdater = autoUpdater
-      // Match manual-check semantics: never auto-download as a side effect.
-      // An explicit downloadUpdate() call below is unaffected by these flags.
-      _autoUpdater.autoDownload = false
-      _autoUpdater.autoInstallOnAppQuit = false
-      if (!app.isPackaged) {
-        _autoUpdater.forceDevUpdateConfig = true
-      }
-    } catch {
-      return
-    }
-  }
+  if (downloadInFlight) return downloadInFlight
+
   try {
-    await _autoUpdater.downloadUpdate()
-  } catch (err) {
-    console.warn('[AutoUpdater] downloadUpdate failed, retrying with checkForUpdates first:', err)
-    try {
-      await _autoUpdater.checkForUpdates()
-      await _autoUpdater.downloadUpdate()
-    } catch (retryErr) {
-      console.error('[AutoUpdater] downloadUpdate retry failed:', retryErr)
-    }
+    ensureAutoUpdater()
+  } catch {
+    return
   }
+
+  downloadInFlight = (async () => {
+    try {
+      // If fast GitHub API discovered the update, hydrate electron-updater's internal
+      // updateInfo first so downloadUpdate() does not fail with "Please check update first".
+      if (!_autoUpdater.updateInfoAndProvider) {
+        _autoUpdater.autoDownload = false
+        _autoUpdater.autoInstallOnAppQuit = false
+        await _autoUpdater.checkForUpdates()
+      }
+      if (_autoUpdater.downloadedUpdateHelper?.file) {
+        const latestVersion = _cachedUpdateInfo?.latestVersion || _autoUpdater.updateInfoAndProvider?.info?.version || ''
+        if (latestVersion) {
+          _cachedUpdateInfo = { hasUpdate: true, latestVersion, downloaded: true }
+          pushState.updateDownloaded({ version: latestVersion })
+        }
+        return
+      }
+      await _autoUpdater.downloadUpdate()
+    } catch (err) {
+      console.warn('[AutoUpdater] downloadUpdate failed, retrying with fresh check:', err)
+      try {
+        _autoUpdater.autoDownload = false
+        _autoUpdater.autoInstallOnAppQuit = false
+        _autoUpdater.disableDifferentialDownload = true
+        await _autoUpdater.checkForUpdates()
+        await _autoUpdater.downloadUpdate()
+      } catch (retryErr) {
+        console.error('[AutoUpdater] downloadUpdate retry failed:', retryErr)
+        emitUpdateError(retryErr)
+        throw retryErr
+      }
+    } finally {
+      syncAutoUpdaterState()
+      downloadInFlight = null
+    }
+  })()
+
+  return downloadInFlight
 }
 
 /**
@@ -260,8 +319,7 @@ export function initAutoUpdater(): void {
   }
 
   try {
-    const { autoUpdater } = require('electron-updater')
-    _autoUpdater = autoUpdater
+    const autoUpdater = ensureAutoUpdater()
 
     const settings = getSettings()
     const mode = resolveUpdateMode(settings)
@@ -276,7 +334,6 @@ export function initAutoUpdater(): void {
 
     if (!app.isPackaged) {
       console.log('[AutoUpdater] Unpackaged dev build detected — enabling forceDevUpdateConfig')
-      autoUpdater.forceDevUpdateConfig = true
     }
 
     autoUpdater.on('checking-for-update', () => {
@@ -321,6 +378,7 @@ export function initAutoUpdater(): void {
     autoUpdater.on('error', (err: Error | string) => {
       const msg = typeof err === 'string' ? err : err?.message
       console.warn('[AutoUpdater] Update check error:', msg)
+      emitUpdateError(msg || 'Update failed')
     })
 
     // Background check runs in 'auto' and 'notify' modes; only 'off' stays

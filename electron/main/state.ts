@@ -180,6 +180,10 @@ export const pushState = {
   updateDownloaded(info: { version: string }): void {
     console.log('[Main] Sending app:update-downloaded event to renderer:', info)
     send('app:update-downloaded', info)
+  },
+  updateError(error: string): void {
+    console.log('[Main] Sending app:update-error event to renderer:', error)
+    send('app:update-error', error)
   }
 }
 

@@ -172,6 +172,7 @@ interface AppState {
   setUpdateAvailable: (info: { version: string }) => void
   setUpdateProgress: (progress: UpdateProgress) => void
   setUpdateDownloaded: (info: { version: string }) => void
+  setUpdateError: (error: string) => void
   dismissUpdate: () => void
   installUpdate: () => Promise<void>
   setItems: (items: ClipboardItemDto[], meta?: { reason?: 'usage' | 'capture' }) => void
@@ -440,12 +441,21 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   startManualDownload: async () => {
-    set({ manualCheckState: { status: 'downloading' }, manualUpdateActive: true })
+    const current = get().updateInfo
+    set({
+      manualCheckState: { status: 'downloading', version: current?.latestVersion },
+      manualUpdateActive: true,
+      updateInfo: current ? { ...current, downloadProgress: undefined } : current
+    })
     try {
       await edge.startUpdateDownload()
     } catch (err: any) {
       console.warn('[Update] download failed:', err?.message)
-      set({ manualCheckState: { status: 'error', error: 'download' } })
+      const latest = get().updateInfo
+      set({
+        manualCheckState: { status: 'error', error: 'download', version: latest?.latestVersion },
+        updateInfo: latest ? { ...latest, downloadProgress: undefined } : null
+      })
     }
   },
 
@@ -486,8 +496,11 @@ export const useStore = create<AppState>((set, get) => ({
 
   setUpdateProgress: (progress) => {
     const current = get().updateInfo
+    const mc = get().manualCheckState
+    const nextManual = mc.status === 'error' ? { status: 'idle' as const } : mc
     if (!current) {
       set({
+        manualCheckState: nextManual,
         updateInfo: {
           hasUpdate: true,
           latestVersion: '',
@@ -498,6 +511,7 @@ export const useStore = create<AppState>((set, get) => ({
       return
     }
     set({
+      manualCheckState: nextManual,
       updateInfo: {
         ...current,
         downloadProgress: progress
@@ -514,6 +528,14 @@ export const useStore = create<AppState>((set, get) => ({
         downloadProgress: undefined
       },
       manualCheckState: { status: 'idle' }
+    })
+  },
+
+  setUpdateError: (_error) => {
+    const current = get().updateInfo
+    set({
+      updateInfo: current ? { ...current, downloadProgress: undefined } : null,
+      manualCheckState: { status: 'error', error: 'download', version: current?.latestVersion }
     })
   },
 
