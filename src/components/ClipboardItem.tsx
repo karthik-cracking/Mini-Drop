@@ -114,8 +114,8 @@ const ClipboardItemBase = forwardRef<HTMLDivElement, Props>(({ item }, ref) => {
 
   const expandedWidth = expanded && isHorizontal
     ? (isImageFolderCard || isFileCard
-        ? stackOpenWidth(bundleCount, isImageStack)
-        : Math.max(300, 48 + bundleCount * 124))
+      ? stackOpenWidth(bundleCount, isImageStack)
+      : Math.max(300, 48 + bundleCount * 124))
     : undefined
 
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -413,15 +413,15 @@ const ClipboardItemBase = forwardRef<HTMLDivElement, Props>(({ item }, ref) => {
             )}
             <div className="item-content">
               {isBundle ? (
-                  <BundleFluidPreview 
-                    item={item} 
-                    expanded={expanded} 
-                    isHorizontal={isHorizontal}
-                    onDragStart={handleDragStart} 
-                    onCopy={onCopy} 
-                    onRemove={() => remove(item.id)} 
-                    onCollapse={onCollapse}
-                  />
+                <BundleFluidPreview
+                  item={item}
+                  expanded={expanded}
+                  isHorizontal={isHorizontal}
+                  onDragStart={handleDragStart}
+                  onCopy={onCopy}
+                  onRemove={() => remove(item.id)}
+                  onCollapse={onCollapse}
+                />
               ) : (
                 <Preview item={item} />
               )}
@@ -447,9 +447,9 @@ const ClipboardItemBase = forwardRef<HTMLDivElement, Props>(({ item }, ref) => {
           </div>
         )}
 
-        <div 
-          className="actions" 
-          onClick={(e) => { e.stopPropagation(); e.preventDefault(); }} 
+        <div
+          className="actions"
+          onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
           style={{ display: isBundle && expanded ? 'none' : undefined }}
         >
           <button
@@ -480,9 +480,9 @@ const ClipboardItemBase = forwardRef<HTMLDivElement, Props>(({ item }, ref) => {
           >
             {isPreviewing ? <ContractIcon /> : <ExpandIcon />}
           </button>
-          <button 
-            className="act" 
-            title={t('item.copy')} 
+          <button
+            className="act"
+            title={t('item.copy')}
             onClick={(e) => {
               e.stopPropagation()
               e.preventDefault()
@@ -1291,40 +1291,40 @@ function ImageFolderCard({
             deckKey="img-stack-deck"
             panelKey="img-stack-panel"
             deck={
-          <div className="image-folder-stack-deck" data-count={displayCount}>
-            {displayImages.map((img, idx) => (
-              <div
-                key={img.id}
-                className={`image-folder-stack-item pos-${idx}`}
-              >
-                <img
-                  src={img.src}
-                  onError={(e) => {
-                    if (img.fallbackSrc && e.currentTarget.src !== img.fallbackSrc) {
-                      e.currentTarget.src = img.fallbackSrc
-                    }
-                  }}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                />
+              <div className="image-folder-stack-deck" data-count={displayCount}>
+                {displayImages.map((img, idx) => (
+                  <div
+                    key={img.id}
+                    className={`image-folder-stack-item pos-${idx}`}
+                  >
+                    <img
+                      src={img.src}
+                      onError={(e) => {
+                        if (img.fallbackSrc && e.currentTarget.src !== img.fallbackSrc) {
+                          e.currentTarget.src = img.fallbackSrc
+                        }
+                      }}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
             }
             panel={
-          <div className="image-folder-expanded-content">
-            <StackHeader
-              item={item}
-              title={t('count.images', { count })}
-              isHorizontal={isHorizontal}
-              onCollapse={onCollapse}
-              onCopy={onCopy}
-              onRemove={onRemove}
-            />
-            <StackItems entries={item.data.kind === 'image-collection' ? imageCollectionEntries(item, t) : fileStackEntries(item, t)} isHorizontal={isHorizontal} onDragStart={onDragStart} />
-          </div>
+              <div className="image-folder-expanded-content">
+                <StackHeader
+                  item={item}
+                  title={t('count.images', { count })}
+                  isHorizontal={isHorizontal}
+                  onCollapse={onCollapse}
+                  onCopy={onCopy}
+                  onRemove={onRemove}
+                />
+                <StackItems entries={item.data.kind === 'image-collection' ? imageCollectionEntries(item, t) : fileStackEntries(item, t)} isHorizontal={isHorizontal} onDragStart={onDragStart} />
+              </div>
             }
           />
         )}
@@ -1333,13 +1333,13 @@ function ImageFolderCard({
       {/* Solid Black Folder Flap (NO stroke/borders, smooth curved silhouette) */}
       {(!expanded || !isStack) && (
         <div className="image-folder-flap-wrap">
-          <svg 
-            className="image-folder-flap-svg" 
-            viewBox="0 0 240 74" 
+          <svg
+            className="image-folder-flap-svg"
+            viewBox="0 0 240 74"
             preserveAspectRatio="none"
           >
-            <path 
-              d="M 0,74 L 0,6 Q 0,0 6,0 L 64,0 C 74,0 80,6 85,12 C 90,18 96,24 106,24 L 234,24 Q 240,24 240,30 L 240,74 Z" 
+            <path
+              d="M 0,74 L 0,6 Q 0,0 6,0 L 64,0 C 74,0 80,6 85,12 C 90,18 96,24 106,24 L 234,24 Q 240,24 240,30 L 240,74 Z"
             />
           </svg>
 
@@ -1492,55 +1492,55 @@ function FileFolderCard({
             deckKey="file-stack-deck"
             panelKey="file-stack-panel"
             deck={
-          <div className="image-folder-stack-deck is-file-deck" data-count={Math.min(count, 4)}>
-            {paths.slice(0, 4).map((filePath, idx) => {
-              const fileEntry = entries?.[idx]
-              const fileInfo = getFileKind(filePath, fileEntry?.isDirectory)
-              const isImg = !fileEntry?.isDirectory && (fileEntry?.isImage || fileInfo.kind === 'image')
-              // Front folder art is ~65% of the icon tall; sized so the cascade
-              // fits the viewport above the label flap in each dock.
-              const iconSize = isHorizontal ? 94 : 148
-              const imgSrc = fileEntry?.preview || `edgelocal://file/${encodeURIComponent(filePath.replace(/\\/g, '/'))}`
-              return (
-                <div
-                  key={`${item.id}-${filePath}-${idx}`}
-                  className={`${isImg ? 'image-folder-stack-item' : 'file-stack-folder'} pos-${idx}`}
-                  style={{ color: fileInfo.color }}
-                >
-                  {isImg ? (
-                    <img
-                      src={imgSrc}
-                      onError={(e) => {
-                        const fallback = `edgelocal://file/${encodeURIComponent(filePath.replace(/\\/g, '/'))}`
-                        if (e.currentTarget.src !== fallback) {
-                          e.currentTarget.src = fallback
-                        }
-                      }}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      draggable={false}
-                    />
-                  ) : (
-                    <FileKindIcon path={filePath} isDirectory={fileEntry?.isDirectory} width={iconSize} height={iconSize} layered={idx === 0} />
-                  )}
-                </div>
-              )
-            })}
-          </div>
+              <div className="image-folder-stack-deck is-file-deck" data-count={Math.min(count, 4)}>
+                {paths.slice(0, 4).map((filePath, idx) => {
+                  const fileEntry = entries?.[idx]
+                  const fileInfo = getFileKind(filePath, fileEntry?.isDirectory)
+                  const isImg = !fileEntry?.isDirectory && (fileEntry?.isImage || fileInfo.kind === 'image')
+                  // Front folder art is ~65% of the icon tall; sized so the cascade
+                  // fits the viewport above the label flap in each dock.
+                  const iconSize = isHorizontal ? 94 : 148
+                  const imgSrc = fileEntry?.preview || `edgelocal://file/${encodeURIComponent(filePath.replace(/\\/g, '/'))}`
+                  return (
+                    <div
+                      key={`${item.id}-${filePath}-${idx}`}
+                      className={`${isImg ? 'image-folder-stack-item' : 'file-stack-folder'} pos-${idx}`}
+                      style={{ color: fileInfo.color }}
+                    >
+                      {isImg ? (
+                        <img
+                          src={imgSrc}
+                          onError={(e) => {
+                            const fallback = `edgelocal://file/${encodeURIComponent(filePath.replace(/\\/g, '/'))}`
+                            if (e.currentTarget.src !== fallback) {
+                              e.currentTarget.src = fallback
+                            }
+                          }}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                        />
+                      ) : (
+                        <FileKindIcon path={filePath} isDirectory={fileEntry?.isDirectory} width={iconSize} height={iconSize} layered={idx === 0} />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
             }
             panel={
-          <div className="image-folder-expanded-content">
-            <StackHeader
-              item={item}
-              title={t('count.files', { count })}
-              isHorizontal={isHorizontal}
-              onCollapse={onCollapse}
-              onCopy={onCopy}
-              onRemove={onRemove}
-            />
-            <StackItems entries={fileStackEntries(item, t)} isHorizontal={isHorizontal} onDragStart={onDragStart} />
-          </div>
+              <div className="image-folder-expanded-content">
+                <StackHeader
+                  item={item}
+                  title={t('count.files', { count })}
+                  isHorizontal={isHorizontal}
+                  onCollapse={onCollapse}
+                  onCopy={onCopy}
+                  onRemove={onRemove}
+                />
+                <StackItems entries={fileStackEntries(item, t)} isHorizontal={isHorizontal} onDragStart={onDragStart} />
+              </div>
             }
           />
         )}
@@ -1549,13 +1549,13 @@ function FileFolderCard({
       {/* Solid Black Folder Flap */}
       {(!expanded || !isStack) && (
         <div className="image-folder-flap-wrap">
-          <svg 
-            className="image-folder-flap-svg" 
-            viewBox="0 0 240 74" 
+          <svg
+            className="image-folder-flap-svg"
+            viewBox="0 0 240 74"
             preserveAspectRatio="none"
           >
-            <path 
-              d="M 0,74 L 0,6 Q 0,0 6,0 L 64,0 C 74,0 80,6 85,12 C 90,18 96,24 106,24 L 234,24 Q 240,24 240,30 L 240,74 Z" 
+            <path
+              d="M 0,74 L 0,6 Q 0,0 6,0 L 64,0 C 74,0 80,6 85,12 C 90,18 96,24 106,24 L 234,24 Q 240,24 240,30 L 240,74 Z"
             />
           </svg>
 

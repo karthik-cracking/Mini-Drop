@@ -1221,7 +1221,7 @@ export const en: TranslationKeys = {
     "githubPromo": "If you like Mini-Drop, please consider starring the project on GitHub!",
     "version": "Version",
     "supportPromo": "Mini-Drop is 100% free & open-source. If it helps your daily workflow, consider supporting development to make it even better!",
-    "supportOnKofi": "Support via Ko-fi / UPI"
+    "supportOnKofi": "Buy Me a Coffee"
   },
   "groups": {
     "feedback": "FEEDBACK",

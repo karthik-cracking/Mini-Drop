@@ -238,7 +238,7 @@ const masterEn = {
     quitTitle: 'Quit Mini-Drop',
     quitDesc: 'Exit application and stop background process',
     supportPromo: 'Mini-Drop is 100% free & open-source. If it helps your daily workflow, consider supporting development to make it even better!',
-    supportOnKofi: 'Support via Ko-fi / UPI',
+    supportOnKofi: 'Buy Me a Coffee',
     starOnGithub: 'Star on GitHub',
     reviewOnStore: 'Review on Microsoft Store',
     githubPromo: 'Enjoying Mini-Drop? Show your support by starring the project on GitHub!',

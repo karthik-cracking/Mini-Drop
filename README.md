@@ -14,6 +14,8 @@
   <a href="https://github.com/karthik-cracking/Mini-Drop/releases/latest"><img src="https://img.shields.io/github/v/release/karthik-cracking/Mini-Drop?label=Download%20Latest&style=for-the-badge&labelColor=0c1ea8&color=2563eb" alt="Download Latest Release"></a>
   &nbsp;
   <a href="https://discord.gg/7Tb7MzWuqQ"><img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord"></a>
+  &nbsp;
+  <a href="https://buymeacoffee.com/karthikcracking"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee"></a>
 </p>
 
 <p align="center">
@@ -202,6 +204,7 @@ Built on top of Edge-Drop v0.4.0's curved glass UI, Mini-Drop adds a full captur
 Have a bug report, feature idea, or question?
 - **Discord Community:** **[discord.gg/7Tb7MzWuqQ](https://discord.gg/7Tb7MzWuqQ)** — share issues, screenshots, and suggestions directly with us!
 - **GitHub Issues:** **[Open an Issue](https://github.com/karthik-cracking/Mini-Drop/issues/new/choose)**
+- **Support Development:** **[Buy Me a Coffee](https://buymeacoffee.com/karthikcracking)**
 
 ---
 

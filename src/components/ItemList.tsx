@@ -43,13 +43,13 @@ export function ItemList() {
   const listRef = useRef<HTMLDivElement>(null)
 
   const total = pinned.length + recent.length
-  
+
   const isDraggingAny = useStore((s) => !!s.dragActive || !!s.internalDragReq)
   const isDraggingCard = useStore((s) => !!s.internalDragReq)
   const stickPosition = useStore((s) => s.settings.stickPosition)
   const reduceMotion = useStore((s) => !!s.settings.reduceMotion)
   const isHorizontal = stickPosition === 'top'
-  
+
   const typeFilter = useStore((s) => s.typeFilter) || 'all'
   const filterScrollMap = useRef<Record<string, { top: number; left: number }>>({})
   const prevFilterRef = useRef(typeFilter)
@@ -63,7 +63,7 @@ export function ItemList() {
     try {
       const saved = localStorage.getItem('mini_drop_pinned_collapsed_map')
       if (saved) return JSON.parse(saved)
-    } catch {}
+    } catch { }
     return { all: true, text: true, image: true, file: true, link: true }
   })
 
@@ -76,7 +76,7 @@ export function ItemList() {
       return next
     })
   }
-  
+
   const topRecentId = recent[0]?.id
   const topRecentTime = recent[0]?.capturedAt
   const topPinnedTime = pinned[0]?.capturedAt

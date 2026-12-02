@@ -22,9 +22,9 @@ let lastPollTime = 0
  * Wireless devices frequently sleep or idle; retaining the last known
  * reading prevents the widget from constantly appearing and disappearing.
  */
-const DEVICE_GRACE_PERIOD_MS = 30 * 60 * 1000
+export const DEVICE_GRACE_PERIOD_MS = 30 * 60 * 1000
 
-interface TrackedDevice {
+export interface TrackedDevice {
   device: WirelessBatteryDevice
   lastSeen: number
 }
@@ -33,6 +33,219 @@ const trackedDevices = new Map<string, TrackedDevice>()
 const lowBatteryAlerted = new Set<string>()
 const LOW_BATTERY_THRESHOLD = 15
 const LOW_BATTERY_RESET = 25
+
+const GENERIC_DEVICE_NAMES = new Set([
+  'mouse',
+  'keyboard',
+  'headset',
+  'gamepad',
+  'device',
+  'wireless mouse',
+  'wireless device',
+  'wireless keyboard',
+  'wireless headset',
+  'gaming mouse',
+  'usb mouse',
+  'usb gaming mouse',
+  'usb device',
+  'hid compliant mouse',
+  'hid-compliant mouse'
+])
+
+function isGenericDeviceName(name: string): boolean {
+  const raw = name.trim().toLowerCase()
+  const norm = normalizeDeviceName(name)
+  return !norm || GENERIC_DEVICE_NAMES.has(raw) || GENERIC_DEVICE_NAMES.has(norm)
+}
+
+/** Strips connection/transport qualifiers so wired and wireless variants map to one name. */
+export function normalizeDeviceName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\((?:wired|wireless|usb|dongle|2\.4\s*ghz|2\.4g|bt|ble|bluetooth|receiver)[^)]*\)/gi, ' ')
+    .replace(/\b(?:wired|wireless|usb|dongle|2\.4\s*ghz|2\.4g|bt|ble|bluetooth|receiver)\b/gi, ' ')
+    .replace(/[-_:]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function getKeyVendorPrefix(key: string): string | null {
+  const idx = key.indexOf(':')
+  if (idx <= 0) return null
+  const prefix = key.slice(0, idx).trim().toLowerCase()
+  const ignored = new Set(['usb', 'hid', 'bt', 'ble', 'mouse', 'keyboard', 'headset', 'gamepad', 'phone', 'speaker', 'offline'])
+  if (!prefix || ignored.has(prefix)) return null
+  return prefix
+}
+
+function isWiredVia(via?: string): boolean {
+  const v = (via || '').toLowerCase()
+  return v.includes('usb') || v.includes('wired') || v.includes('cable')
+}
+
+function isWirelessVia(via?: string): boolean {
+  const v = (via || '').toLowerCase()
+  return v.includes('2.4') || v.includes('receiver') || v.includes('dongle') || v.includes('bluetooth') || v.includes('ble') || v.includes('wireless')
+}
+
+function shareCompatibleKind(a: WirelessDeviceKind, b: WirelessDeviceKind): boolean {
+  return a === b || a === 'other' || b === 'other'
+}
+
+function isSamePhysicalDevice(
+  a: WirelessBatteryDevice,
+  b: WirelessBatteryDevice,
+  options: { allowKindHandover: boolean }
+): boolean {
+  if (a.key === b.key) return true
+  if (!shareCompatibleKind(a.kind, b.kind)) return false
+
+  const normA = normalizeDeviceName(a.name)
+  const normB = normalizeDeviceName(b.name)
+  const genericA = isGenericDeviceName(a.name) || normA.length === 0
+  const genericB = isGenericDeviceName(b.name) || normB.length === 0
+
+  if (!genericA && !genericB && normA === normB) return true
+
+  const vendorA = getKeyVendorPrefix(a.key)
+  const vendorB = getKeyVendorPrefix(b.key)
+  if (vendorA && vendorB && vendorA === vendorB) return true
+
+  if (a.kind !== 'other' && (genericA || genericB)) return true
+
+  if (options.allowKindHandover && a.kind !== 'other') {
+    const chargingChanged = a.charging !== b.charging
+    const transportSwitched =
+      (Boolean(a.via) && Boolean(b.via) && a.via !== b.via) ||
+      (isWiredVia(a.via) && isWirelessVia(b.via)) ||
+      (isWirelessVia(a.via) && isWiredVia(b.via))
+    if (chargingChanged || transportSwitched || a.asleep || b.asleep) return true
+  }
+
+  return false
+}
+
+function pickPreferredName(primaryName: string, fallbackName: string): string {
+  if (!isGenericDeviceName(primaryName)) return primaryName
+  if (!isGenericDeviceName(fallbackName)) return fallbackName
+  return primaryName
+}
+
+function mergeTwoReadings(existing: WirelessBatteryDevice, incoming: WirelessBatteryDevice): WirelessBatteryDevice {
+  // Prefer active charging reading when both wired & stale dongle interfaces report at once.
+  const preferExisting = existing.charging && !incoming.charging && (!existing.asleep || incoming.asleep)
+  const winner = preferExisting ? existing : incoming
+  const loser = preferExisting ? incoming : existing
+  return {
+    ...winner,
+    kind: winner.kind !== 'other' ? winner.kind : loser.kind,
+    name: pickPreferredName(winner.name, loser.name)
+  }
+}
+
+/** Collapses duplicate interfaces (e.g. dongle + USB charging cable) reported in the same poll. */
+export function collapseFreshDevices(devices: WirelessBatteryDevice[]): WirelessBatteryDevice[] {
+  const collapsed: WirelessBatteryDevice[] = []
+  for (const incoming of devices) {
+    const idx = collapsed.findIndex((existing) =>
+      isSamePhysicalDevice(existing, incoming, {
+        // Two live devices of the same kind collapse simultaneously when one is charging while
+        // the sibling switched transport or is stale/asleep.
+        allowKindHandover:
+          existing.charging !== incoming.charging &&
+          (existing.asleep ||
+            incoming.asleep ||
+            (isWiredVia(existing.via) && isWirelessVia(incoming.via)) ||
+            (isWirelessVia(existing.via) && isWiredVia(incoming.via)))
+      })
+    )
+    if (idx === -1) {
+      collapsed.push(incoming)
+    } else {
+      collapsed[idx] = mergeTwoReadings(collapsed[idx], incoming)
+    }
+  }
+  return collapsed
+}
+
+/**
+ * Reconciles freshly polled devices against grace-cached entries so a device switching keys
+ * (e.g. wireless receiver -> wired USB charging) updates in place instead of duplicating its pill.
+ */
+export function reconcileTrackedDevices(
+  tracked: Map<string, TrackedDevice>,
+  freshDevices: WirelessBatteryDevice[],
+  now: number,
+  alertedKeys?: Set<string>
+): void {
+  const dedupedFresh = collapseFreshDevices(freshDevices)
+  const freshKeys = new Set(dedupedFresh.map((d) => d.key))
+  const updated = new Map<string, TrackedDevice>()
+
+  // Seed with existing entries, updating exact matches or carrying non-expired ones forward.
+  for (const [key, entry] of tracked.entries()) {
+    if (now - entry.lastSeen > DEVICE_GRACE_PERIOD_MS) continue
+    updated.set(key, entry)
+  }
+
+  for (const incoming of dedupedFresh) {
+    const entries = Array.from(updated.entries())
+    const exactMatch = updated.get(incoming.key)
+    let matchedKey: string | undefined = exactMatch ? incoming.key : undefined
+
+    if (!matchedKey) {
+      for (const [candidateKey, candidate] of entries) {
+        const candidateIsStale = !freshKeys.has(candidateKey)
+        if (isSamePhysicalDevice(candidate.device, incoming, { allowKindHandover: candidateIsStale })) {
+          matchedKey = candidateKey
+          break
+        }
+      }
+    }
+
+    if (matchedKey) {
+      const prev = updated.get(matchedKey)!
+      const mergedDevice: WirelessBatteryDevice = {
+        ...incoming,
+        kind: incoming.kind !== 'other' ? incoming.kind : prev.device.kind,
+        name: pickPreferredName(incoming.name, prev.device.name)
+      }
+
+      if (matchedKey === incoming.key) {
+        updated.set(incoming.key, { device: mergedDevice, lastSeen: now })
+      } else {
+        // Preserve slot position in map iteration order while swapping to the active key.
+        const rebuilt = new Map<string, TrackedDevice>()
+        for (const [k, v] of updated.entries()) {
+          if (k === matchedKey) {
+            rebuilt.set(incoming.key, { device: mergedDevice, lastSeen: now })
+          } else if (k !== incoming.key) {
+            rebuilt.set(k, v)
+          }
+        }
+        updated.clear()
+        for (const [k, v] of rebuilt.entries()) updated.set(k, v)
+
+        if (alertedKeys) {
+          if (mergedDevice.charging || mergedDevice.percent >= LOW_BATTERY_RESET) {
+            alertedKeys.delete(matchedKey)
+            alertedKeys.delete(incoming.key)
+          } else if (alertedKeys.has(matchedKey)) {
+            alertedKeys.delete(matchedKey)
+            alertedKeys.add(incoming.key)
+          }
+        }
+      }
+    } else {
+      updated.set(incoming.key, { device: incoming, lastSeen: now })
+    }
+  }
+
+  tracked.clear()
+  for (const [k, v] of updated.entries()) {
+    tracked.set(k, v)
+  }
+}
 
 /** Check devices for low battery and send a one-time alert per discharge cycle. */
 export function checkLowBatteryAlerts(devices: WirelessBatteryDevice[], enabled: boolean): void {
@@ -273,27 +486,7 @@ export async function pollWirelessDevices(): Promise<WirelessBatteryDevice[]> {
     }
 
     const now = Date.now()
-
-    // Update tracked devices from fresh devices
-    for (const d of freshDevices) {
-      const existing = trackedDevices.get(d.key)
-      trackedDevices.set(d.key, {
-        device: {
-          ...d,
-          name: (existing && existing.device.name !== 'Wireless Mouse' && existing.device.name !== 'Wireless Device')
-            ? existing.device.name
-            : d.name
-        },
-        lastSeen: now
-      })
-    }
-
-    // Evict any device that has been gone for longer than the grace period (30 minutes)
-    for (const [key, item] of trackedDevices.entries()) {
-      if (now - item.lastSeen > DEVICE_GRACE_PERIOD_MS) {
-        trackedDevices.delete(key)
-      }
-    }
+    reconcileTrackedDevices(trackedDevices, freshDevices, now, lowBatteryAlerted)
 
     const currentDevices = Array.from(trackedDevices.values()).map((t) => t.device)
 

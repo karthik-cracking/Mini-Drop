@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeDeviceKind, parseBatteryHubOutput, parseBatteryHistoryTsv } from '../electron/main/battery'
+import {
+  normalizeDeviceKind,
+  parseBatteryHubOutput,
+  parseBatteryHistoryTsv,
+  collapseFreshDevices,
+  reconcileTrackedDevices,
+  type TrackedDevice
+} from '../electron/main/battery'
 import { getBatteryLevelColor } from '../src/components/WirelessBatteryWidget'
 
 describe('Wireless Battery Monitor', () => {
@@ -147,6 +154,137 @@ describe('Wireless Battery Monitor', () => {
       expect(getBatteryLevelColor(10)).toBe('#ef4444')
       expect(getBatteryLevelColor(1)).toBe('#ef4444')
       expect(getBatteryLevelColor(0)).toBe('#ef4444')
+    })
+  })
+
+  describe('Charging deduplication (no duplicate pills)', () => {
+    it('updates existing mouse pill in place instead of creating a duplicate when plugged in under a new key', () => {
+      const tracked = new Map<string, TrackedDevice>()
+      const t0 = 1_000_000
+      reconcileTrackedDevices(
+        tracked,
+        [
+          {
+            key: 'kysona:3554:FB0E',
+            name: 'Kreo Ikarus',
+            via: '2.4 GHz receiver',
+            kind: 'mouse',
+            percent: 20,
+            charging: false,
+            asleep: false,
+            connected: true
+          }
+        ],
+        t0
+      )
+      expect(tracked.size).toBe(1)
+
+      // Plugged in via USB 10s later: old wireless key drops out and wired key reports charging at 40%
+      reconcileTrackedDevices(
+        tracked,
+        [
+          {
+            key: 'kysona:3554:FB0F',
+            name: 'Kreo Ikarus (Wired)',
+            via: 'USB',
+            kind: 'mouse',
+            percent: 40,
+            charging: true,
+            asleep: false,
+            connected: true
+          }
+        ],
+        t0 + 10_000
+      )
+
+      const list = Array.from(tracked.values()).map((t) => t.device)
+      expect(list).toHaveLength(1)
+      expect(list[0].charging).toBe(true)
+      expect(list[0].percent).toBe(40)
+
+      // Unplugged later: switches cleanly back without leaving the charging pill behind
+      reconcileTrackedDevices(
+        tracked,
+        [
+          {
+            key: 'kysona:3554:FB0E',
+            name: 'Kreo Ikarus',
+            via: '2.4 GHz receiver',
+            kind: 'mouse',
+            percent: 45,
+            charging: false,
+            asleep: false,
+            connected: true
+          }
+        ],
+        t0 + 20_000
+      )
+      const afterUnplug = Array.from(tracked.values()).map((t) => t.device)
+      expect(afterUnplug).toHaveLength(1)
+      expect(afterUnplug[0].charging).toBe(false)
+      expect(afterUnplug[0].percent).toBe(45)
+    })
+
+    it('collapses simultaneous dongle + USB charging readings reported in the same poll', () => {
+      const collapsed = collapseFreshDevices([
+        {
+          key: 'kysona:3554:FB0E',
+          name: 'Kreo Ikarus',
+          via: '2.4 GHz receiver',
+          kind: 'mouse',
+          percent: 20,
+          charging: false,
+          asleep: false,
+          connected: true
+        },
+        {
+          key: 'usb:3554:FB0F',
+          name: 'USB Gaming Mouse',
+          via: 'USB',
+          kind: 'mouse',
+          percent: 40,
+          charging: true,
+          asleep: false,
+          connected: true
+        }
+      ])
+
+      expect(collapsed).toHaveLength(1)
+      expect(collapsed[0].charging).toBe(true)
+      expect(collapsed[0].percent).toBe(40)
+      expect(collapsed[0].name).toBe('Kreo Ikarus')
+    })
+
+    it('keeps genuinely distinct devices separate', () => {
+      const tracked = new Map<string, TrackedDevice>()
+      reconcileTrackedDevices(
+        tracked,
+        [
+          {
+            key: 'kysona:3554:FB0E',
+            name: 'Kreo Ikarus',
+            via: '2.4 GHz receiver',
+            kind: 'mouse',
+            percent: 40,
+            charging: true,
+            asleep: false,
+            connected: true
+          },
+          {
+            key: 'keychron:k2',
+            name: 'Keychron K2',
+            via: 'Bluetooth',
+            kind: 'keyboard',
+            percent: 85,
+            charging: false,
+            asleep: false,
+            connected: true
+          }
+        ],
+        1_000_000
+      )
+
+      expect(tracked.size).toBe(2)
     })
   })
 })

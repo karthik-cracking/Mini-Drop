@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react'
+﻿import { useEffect, useState, useRef, useLayoutEffect, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useStore } from '../store/appStore'
 import type { DisplayInfo, UpdateMode } from '../../shared/types'
@@ -21,11 +21,11 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CloseIcon,
+  CoffeeIcon,
   CropIcon,
   FolderOpenIcon,
   GithubOctocatLogo,
   GlobeIcon,
-  HeartIcon,
   InfoIcon,
   LogOutIcon,
   MicrosoftStoreLogo
@@ -398,10 +398,10 @@ export function Settings({
             className="settings-support-btn is-primary kofi-support-btn"
             onClick={() => {
               playButtonClickSound()
-              window.open('https://www.minidrop.app/supportminidrop', '_blank')
+              window.open('https://buymeacoffee.com/karthikcracking', '_blank')
             }}
           >
-            <HeartIcon width={13} height={13} />
+            <CoffeeIcon width={13} height={13} />
             <span>{t('footer.supportOnKofi')}</span>
           </button>
           {isStoreBuild ? (
