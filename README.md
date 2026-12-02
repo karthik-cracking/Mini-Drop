@@ -191,7 +191,7 @@ Built on top of Edge-Drop v0.4.0's curved glass UI, Mini-Drop adds a full captur
 
 **Windows 10 & Windows 11 (64-bit):**
 
-1. Download **`Mini-Drop-Setup-0.4.4.exe`** from the **[GitHub Releases](https://github.com/karthik-cracking/Mini-Drop/releases/latest)** page.
+1. Download **`Mini-Drop-Setup-0.4.5.exe`** from the **[GitHub Releases](https://github.com/karthik-cracking/Mini-Drop/releases/latest)** page.
 2. Run the installer and follow the setup wizard (supports automatic GitHub update checks: *Automatic*, *Notify me*, or *Off*).
 
 > [!NOTE]

@@ -123,8 +123,10 @@ export function triggerFullscreenCheck(): void {
     isNowFullscreen = false
   }
 
+  const wasFullscreen = isFullscreenActiveCache
   isFullscreenActiveCache = isNowFullscreen
-  if (isNowFullscreen) {
+  // Only fire on entering fullscreen so periodic checks never slam shut an Alt+C shelf.
+  if (!wasFullscreen && isNowFullscreen) {
     onFullscreenDetectedFn?.()
   }
 }

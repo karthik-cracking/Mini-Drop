@@ -373,6 +373,21 @@ export async function resolvePasteTarget(normalDelayMs: number): Promise<number>
  *   captures all clicks.
  */
 let gcTimer: ReturnType<typeof setTimeout> | null = null
+let manualToggleActive = false
+
+/**
+ * Mark that the shelf was explicitly toggled via Alt+C / tray rather than edge hover,
+ * so fullscreen suppression does not auto-close it underneath the user.
+ */
+export function markManualToggle(open?: boolean): void {
+  if (open === false) {
+    manualToggleActive = false
+  } else if (open === true) {
+    manualToggleActive = true
+  } else {
+    manualToggleActive = !interactive
+  }
+}
 
 export function setInteractive(value: boolean): void {
   if (!mainWindow || value === interactive) return
@@ -397,6 +412,7 @@ export function setInteractive(value: boolean): void {
     applyNoActivateStyle(mainWindow, true)
   } else {
     // Panel is closed: full click-through, no forwarding needed.
+    manualToggleActive = false
     mainWindow.setIgnoreMouseEvents(true, { forward: false })
     mainWindow.setAlwaysOnTop(true, 'screen-saver')
     mainWindow.setSkipTaskbar(true)
@@ -537,7 +553,8 @@ function _pollTick(): void {
   if (runtime.quitting || !mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return
 
   const settings = loadSettings()
-  if (settings.suppressInFullscreen && isFullscreenAppActive()) return
+  const suppressHover = !!(settings.suppressInFullscreen && isFullscreenAppActive())
+  if (suppressHover && !interactive) return
 
   const pt = screen.getCursorScreenPoint()
 
@@ -598,7 +615,7 @@ function _pollTick(): void {
   // Seam-aware verdict replaces the raw band test: fast traversal through a
   // display boundary never arms the opener, while outer-edge behavior is
   // preserved (cursor clamps at hardware edges => speed ~0, no crossings).
-  const inEdge = seam.armedInEdge
+  const inEdge = suppressHover ? false : seam.armedInEdge
 
   const newState = inEdge
 
@@ -858,7 +875,7 @@ export function createWindow(): BrowserWindow {
 
   registerFullscreenActiveListener(() => {
     const settings = loadSettings()
-    if (settings.suppressInFullscreen && (settings.hoverActivation ?? true)) {
+    if (!manualToggleActive && settings.suppressInFullscreen && (settings.hoverActivation ?? true)) {
       sendToMainWindow('window:toggle', false)
       setInteractive(false)
     }

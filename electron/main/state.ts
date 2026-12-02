@@ -15,7 +15,7 @@ import { isStagedTempPath } from '../store/paths'
 import { prefetchFileIcons } from './drag'
 import { forgetStagedItems, reconcileTempOnStartup } from './stagedTemp'
 import { runtime } from './config'
-import { getMainWindow, registerClipboardUpdateListener, requestPollBoost } from './window'
+import { getMainWindow, markManualToggle, registerClipboardUpdateListener, requestPollBoost } from './window'
 import { requestImmediateBatteryPoll } from './battery'
 
 const store = new ItemStore((removed) => forgetStagedItems(removed))
@@ -161,6 +161,7 @@ export const pushState = {
   },
   togglePanel(open?: boolean): void {
     console.log(`[Main] Sending window:toggle event to renderer with open=${open}`)
+    markManualToggle(open)
     if (open !== false) {
       requestImmediateBatteryPoll()
     }
